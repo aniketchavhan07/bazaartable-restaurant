@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BazaarTable — Kitchen OS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0B0D10;
+      --surface: #14181E;
+      --surface-2: #1A2029;
+      --border: #252C38;
+      --accent: #C8F542;
+      --text: #F4F5F7;
+      --muted: #98A2B3;
+      --ok: #38D996;
+      --warn: #FFB020;
+      --danger: #FF5C5C;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.5; }
+    a { color: inherit; text-decoration: none; }
+    button, input { font-family: inherit; color: inherit; outline: none; }
+    button { cursor: pointer; }
+    .hidden { display: none !important; }
+
+    .navbar {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(20, 24, 30, 0.94); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border); padding: 12px 18px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    .brand { font-weight: 900; font-size: 1.15rem; }
+    .brand span { color: var(--accent); }
+    .nav-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .container { max-width: 1240px; margin: 0 auto; padding: 24px 16px 60px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+
+    .btn {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      padding: 8px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-accent { background: var(--accent); color: #0B0D10; border-color: var(--accent); }
+    .btn-danger { background: rgba(255, 92, 92, 0.14); color: #FF8585; border-color: rgba(255, 92, 92, 0.35); }
+    input { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px 11px; font-size: 0.84rem; }
+    input:focus { border-color: var(--accent); }
+
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: rgba(56, 217, 150, 0.16); color: var(--ok); }
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.82); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 24px; width: 100%; max-width: 400px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--accent); color: #0B0D10;
+      padding: 10px 18px; border-radius: 999px; font-size: 0.82rem; font-weight: 800; display: none; z-index: 200;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <!-- Kitchen Login Gate -->
+  <div id="kitchenGate" class="overlay">
+    <div class="modal">
+      <h2 style="margin-bottom:6px;">Bazaar<span style="color:var(--accent);">Kitchen</span> OS</h2>
+      <p style="color:var(--muted); font-size:0.84rem; margin-bottom:14px;">
+        Demo login: <strong style="color:var(--text);">kitchen@bazaartable.in</strong> / <strong style="color:var(--text);">kitchen123</strong>
+      </p>
+      <form id="kitchenLoginForm" style="display:flex; flex-direction:column; gap:10px;">
+        <input type="email" id="kEmail" value="kitchen@bazaartable.in" required />
+        <input type="password" id="kPass" value="kitchen123" required />
+        <button type="submit" class="btn btn-accent">Unlock Kitchen Queue</button>
+      </form>
+    </div>
+  </div>
+
+  <header class="navbar">
+    <div class="brand">Bazaar<span>Kitchen</span> OS</div>
+    <div class="nav-actions">
+      <span class="badge" id="activeCount">0 active</span>
+      <a href="index.html" class="btn">Customer Menu</a>
+      <button class="btn btn-danger" id="lockBtn">Lock</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <h2 style="margin-bottom:4px;">Live Prep Queue</h2>
+    <p style="color:var(--muted); font-size:0.84rem; margin-bottom:18px;">
+      Only active cooking orders (PLACED → ACCEPTED → PREPARING → READY)
+    </p>
+    <div class="grid" id="kitchenQueue"></div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+      const ORDERS_KEY = 'bt_orders_v2';
+      const $ = (id) => document.getElementById(id);
+      const read = (k, fb) => { try { return JSON.parse(localStorage.getItem(k)) || fb; } catch { return fb; } };
+      const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+      function toast(msg) {
+        const el = $('toast'); el.textContent = msg; el.classList.add('show');
+        clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      $('kitchenLoginForm').onsubmit = (e) => {
+        e.preventDefault();
+        if ($('kEmail').value.trim() && $('kPass').value.trim()) {
+          $('kitchenGate').classList.add('hidden');
+          render();
+          toast('Kitchen Queue Unlocked');
+        }
+      };
+      $('lockBtn').onclick = () => $('kitchenGate').classList.remove('hidden');
+
+      function render() {
+        const orders = read(ORDERS_KEY, []).filter((o) => !['DELIVERED', 'CANCELLED'].includes(o.status));
+        $('activeCount').textContent = `${orders.length} active`;
+        $('kitchenQueue').innerHTML = orders.map((o) => `
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="color:var(--accent); font-size:1.05rem;">${o.id}</strong>
+              <span class="badge">${o.status}</span>
+            </div>
+            <div style="font-size:0.82rem; color:var(--muted);">${o.table || '-'} • ${o.createdAt || ''}</div>
+            <div style="font-size:0.88rem;">${(o.items || []).map((i) => `<div>• <strong>${i.qty}×</strong> ${i.name}</div>`).join('')}</div>
+            <div style="font-size:0.78rem; color:var(--warn);">Note: ${o.demand || 'Standard prep'}</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+              <button class="btn" onclick="updateStatus('${o.id}','ACCEPTED')">Accept</button>
+              <button class="btn" onclick="updateStatus('${o.id}','PREPARING')">Preparing</button>
+              <button class="btn btn-accent" onclick="updateStatus('${o.id}','READY')">Ready</button>
+            </div>
+          </div>
+        `).join('') || '<div class="card" style="color:var(--muted);">No active orders in kitchen queue.</div>';
+      }
+
+      window.updateStatus = (id, status) => {
+        write(ORDERS_KEY, read(ORDERS_KEY, []).map((o) => (o.id === id ? { ...o, status } : o)));
+        fetch(`http://localhost:8080/api/orders/${id}/status`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status })
+        }).catch(() => {});
+        render(); toast(`${id} → ${status}`);
+      };
+    })();
+  </script>
+</body>
+</html>

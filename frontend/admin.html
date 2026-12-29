@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BazaarTable — Admin OS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0B0D10;
+      --surface: #14181E;
+      --surface-2: #1A2029;
+      --border: #252C38;
+      --accent: #C8F542;
+      --text: #F4F5F7;
+      --muted: #98A2B3;
+      --ok: #38D996;
+      --warn: #FFB020;
+      --danger: #FF5C5C;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input, select, textarea { font-family: inherit; color: inherit; outline: none; }
+    button { cursor: pointer; }
+    .hidden { display: none !important; }
+
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(20, 24, 30, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { font-weight: 900; font-size: 1.15rem; letter-spacing: -0.02em; }
+    .brand span { color: var(--accent); }
+    .nav-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .container { max-width: 1240px; margin: 0 auto; padding: 24px 16px 60px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-val { font-size: 1.7rem; font-weight: 900; color: var(--accent); margin-top: 4px; }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      transition: border-color 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-accent { background: var(--accent); color: #0B0D10; border-color: var(--accent); }
+    .btn-danger { background: rgba(255, 92, 92, 0.14); color: #FF8585; border-color: rgba(255, 92, 92, 0.35); }
+
+    input, select, textarea {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.84rem;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      margin-bottom: 22px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; min-width: 560px; }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.76rem; text-transform: uppercase; }
+    tr:last-child td { border-bottom: none; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      width: 100%;
+      max-width: 400px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--accent);
+      color: #0B0D10;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: none;
+      z-index: 200;
+    }
+    .toast.show { display: block; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .tables-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .table-tile { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 12px; text-align: left; }
+    .table-tile.busy { border-color: rgba(200, 245, 66, 0.55); background: rgba(200, 245, 66, 0.08); }
+    .chart-bars { display: flex; align-items: flex-end; gap: 10px; height: 140px; padding-top: 12px; }
+    .chart-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--muted); }
+    .chart-fill { width: 100%; background: var(--accent); border-radius: 8px 8px 2px 2px; min-height: 6px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .badge-ok { background: rgba(56, 217, 150, 0.16); color: var(--ok); }
+    .badge-warn { background: rgba(255, 176, 32, 0.16); color: var(--warn); }
+    .overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+  </style>
+</head>
+<body>
+  <!-- Private Admin Gate -->
+  <div id="ownerGate" class="overlay">
+    <div class="modal">
+      <h2 style="margin-bottom:6px;">Bazaar<span style="color:var(--accent);">Admin</span> OS</h2>
+      <p style="color:var(--muted); font-size:0.84rem; margin-bottom:14px;">
+        Demo login: <strong style="color:var(--text);">owner@bazaartable.in</strong> / <strong style="color:var(--text);">owner123</strong>
+      </p>
+      <form id="ownerLoginForm" style="display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; flex-direction:column; gap:4px;">
+          <label style="font-size:0.78rem; color:var(--muted);">Email</label>
+          <input type="email" id="oEmail" value="owner@bazaartable.in" required />
+        </div>
+        <div style="display:flex; flex-direction:column; gap:4px;">
+          <label style="font-size:0.78rem; color:var(--muted);">Passcode</label>
+          <input type="password" id="oPass" value="owner123" required />
+        </div>
+        <button type="submit" class="btn btn-accent" style="width:100%; margin-top:4px;">Unlock Admin Console</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="brand">Bazaar<span>Admin</span> OS</div>
+    <div class="nav-actions">
+      <button class="btn" id="exportCsvBtn">Export CSV</button>
+      <a href="staff.html" class="btn">Staff OS</a>
+      <a href="kitchen.html" class="btn">Kitchen OS</a>
+      <a href="index.html" class="btn">Customer Menu</a>
+      <button class="btn btn-danger" id="lockBtn">Lock</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ADMIN SECTION -->
+    <div id="section-admin" class="role-section">
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <h3 style="margin-bottom:4px;">Monthly Sales Overview</h3>
+        <p style="font-size:0.8rem; color:var(--muted);">Revenue trend (Jul – Dec 2026)</p>
+        <div class="chart-bars" id="salesChart"></div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <h2>Menu &amp; Availability</h2>
+        <button class="btn btn-accent" id="openAddDishBtn">+ Add Dish</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Dish</th><th>Category</th><th>Diet</th><th>Price</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="menuBody"></tbody>
+        </table>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-bottom:10px;">Inventory Watch</h3>
+          <div id="inventoryList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:10px;">Coupons &amp; Guest Reviews</h3>
+          <div style="display:flex; gap:8px; margin-bottom:10px;">
+            <input id="newCoupon" placeholder="NEWCODE" style="flex:1; text-transform:uppercase;" />
+            <button class="btn btn-accent" id="addCouponBtn">Add 10%</button>
+          </div>
+          <div id="reviewsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h3 style="margin-bottom:10px;">Customer Contact Messages</h3>
+        <div id="messagesList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h3>Registered Customers (Live MySQL)</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-accent" id="sendRemindersBtn" type="button">Send Inactive Reminders</button>
+            <button class="btn" id="refreshCustomersBtn" type="button">Refresh List</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-bottom:0;">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Visits</th><th>Last Visit</th><th>Action</th></tr>
+            </thead>
+            <tbody id="customersBody">
+              <tr><td colspan="7" style="color:var(--muted);">Unlock Admin Console to load customers...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Add Dish Modal -->
+  <div class="overlay hidden" id="addDishModal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3>Add New Dish</h3>
+        <button class="btn" id="closeAddDishBtn">Close</button>
+      </div>
+      <form id="addDishForm" style="display:flex; flex-direction:column; gap:10px;">
+        <input id="dName" placeholder="Dish name" required />
+        <select id="dCat">
+          <option>Starters</option>
+          <option>Mains</option>
+          <option>Drinks</option>
+          <option>Desserts</option>
+        </select>
+        <select id="dDiet">
+          <option value="VEG">VEG</option>
+          <option value="NONVEG">NONVEG</option>
+        </select>
+        <input id="dPrice" type="number" placeholder="Price (₹)" required />
+        <input id="dDesc" placeholder="Short description" required />
+        <button type="submit" class="btn btn-accent">Save Dish</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+      const KEYS = {
+        MENU: 'bt_menu_v2',
+        ORDERS: 'bt_orders_v2',
+        RESERVATIONS: 'bt_res_v2',
+        REVIEWS: 'bt_reviews_v2',
+        MESSAGES: 'bt_messages_v2',
+        COUPONS: 'bt_coupons_v2'
+      };
+      const INVENTORY = [
+        { name: 'Paneer Blocks', qty: '18 kg', low: false },
+        { name: 'Tandoori Chicken Cuts', qty: '4 kg', low: true },
+        { name: 'Brioche Buns', qty: '24 pcs', low: false },
+        { name: 'Dark Chocolate Couverture', qty: '2 kg', low: true }
+      ];
+      const SALES = [
+        { m: 'Jul', v: 184000 }, { m: 'Aug', v: 212000 }, { m: 'Sep', v: 198000 },
+        { m: 'Oct', v: 256000 }, { m: 'Nov', v: 289000 }, { m: 'Dec', v: 334000 }
+      ];
+
+      const $ = (id) => document.getElementById(id);
+      const read = (k, fb) => { try { return JSON.parse(localStorage.getItem(k)) || fb; } catch { return fb; } };
+      const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+      const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+
+      function toast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      // Login Gate
+      $('ownerLoginForm').onsubmit = (e) => {
+        e.preventDefault();
+        if ($('oEmail').value.trim() && $('oPass').value.trim()) {
+          $('ownerGate').classList.add('hidden');
+          renderAll();
+          toast('Unlocked Admin Console');
+        }
+      };
+      $('lockBtn').onclick = () => $('ownerGate').classList.remove('hidden');
+
+      function renderAll() {
+        const orders = read(KEYS.ORDERS, []);
+        const menu = read(KEYS.MENU, []);
+        const res = read(KEYS.RESERVATIONS, []);
+        const reviews = read(KEYS.REVIEWS, []);
+        const messages = read(KEYS.MESSAGES, []);
+
+        const revenue = orders.filter((o) => o.status !== 'CANCELLED').reduce((s, o) => s + Number(o.total || 0), 0);
+        const activeCount = orders.filter((o) => !['DELIVERED', 'CANCELLED'].includes(o.status)).length;
+        $('kpiGrid').innerHTML = `
+          <div class="card"><div style="font-size:0.78rem; color:var(--muted);">Total Revenue</div><div class="kpi-val">${inr(revenue)}</div></div>
+          <div class="card"><div style="font-size:0.78rem; color:var(--muted);">Active Orders</div><div class="kpi-val">${activeCount}</div></div>
+          <div class="card"><div style="font-size:0.78rem; color:var(--muted);">Menu Items</div><div class="kpi-val">${menu.length}</div></div>
+          <div class="card"><div style="font-size:0.78rem; color:var(--muted);">Reservations</div><div class="kpi-val">${res.length}</div></div>
+        `;
+
+        // Sales Chart
+        const max = Math.max(...SALES.map((s) => s.v));
+        $('salesChart').innerHTML = SALES.map((s) => `
+          <div class="chart-col">
+            <div class="chart-fill" style="height:${Math.round((s.v / max) * 105)}px;"></div>
+            <span>${s.m}</span>
+          </div>
+        `).join('');
+
+        // Menu Table
+        $('menuBody').innerHTML = menu.map((m) => `
+          <tr>
+            <td><strong>${m.name}</strong></td>
+            <td>${m.category}</td>
+            <td><span class="badge ${m.diet === 'VEG' ? 'badge-ok' : 'badge-warn'}">${m.diet}</span></td>
+            <td>${inr(m.price)}</td>
+            <td><span class="badge ${m.available ? 'badge-ok' : 'badge-warn'}">${m.available ? 'Available' : 'Sold Out'}</span></td>
+            <td style="display:flex; gap:6px;">
+              <button class="btn" onclick="toggleDish(${m.id})">Toggle</button>
+              <button class="btn btn-danger" onclick="deleteDish(${m.id})">Delete</button>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="6" style="color:var(--muted);">No dishes in catalog.</td></tr>';
+
+        // Inventory
+        $('inventoryList').innerHTML = INVENTORY.map((i) => `
+          <div style="display:flex; justify-content:space-between; background:var(--bg); border:1px solid var(--border); padding:9px 12px; border-radius:10px; font-size:0.84rem;">
+            <span>${i.name}</span>
+            <span class="badge ${i.low ? 'badge-warn' : 'badge-ok'}">${i.qty}</span>
+          </div>
+        `).join('');
+
+        // Reviews
+        $('reviewsList').innerHTML = reviews.map((r) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg); border:1px solid var(--border); padding:9px 12px; border-radius:10px; font-size:0.82rem;">
+            <div><strong>${r.name}</strong> (${r.rating}★) — ${r.comment}</div>
+            <button class="btn btn-danger" onclick="removeReview(${r.id})">Remove</button>
+          </div>
+        `).join('') || '<div style="color:var(--muted); font-size:0.82rem;">No reviews yet.</div>';
+
+        // Messages
+        $('messagesList').innerHTML = messages.map((m) => `
+          <div style="background:var(--bg); border:1px solid var(--border); padding:10px 12px; border-radius:10px; font-size:0.84rem;">
+            <strong>${m.name}</strong> (${m.email}) — ${m.message}
+          </div>
+        `).join('') || '<div style="color:var(--muted); font-size:0.82rem;">No customer messages yet.</div>';
+
+        loadCustomers();
+      }
+
+      async function loadCustomers() {
+        const tbody = $('customersBody');
+        if (!tbody) return;
+        try {
+          const res = await fetch('http://localhost:8080/api/auth/customers');
+          if (!res.ok) throw new Error('API error');
+          const list = await res.json();
+          tbody.innerHTML = list.map((c) => {
+            const rawPhone = String(c.phone || '').replace(/\D/g, '');
+            const waPhone = rawPhone.length === 10 ? '91' + rawPhone : rawPhone;
+            const waMsg = encodeURIComponent(`Hey ${c.fullName || 'Guest'}! Miss kar rahe ho? Aaj try karo BazaarTable ka Chef Special aur code TASTE10 se pao 10% OFF!`);
+            const waLink = waPhone ? `https://wa.me/${waPhone}?text=${waMsg}` : '#';
+            return `
+            <tr>
+              <td>#${c.id}</td>
+              <td><strong>${c.fullName || '-'}</strong></td>
+              <td>${c.email || '-'}</td>
+              <td>${c.phone || '-'}</td>
+              <td>${c.visitCount ?? 1}</td>
+              <td>${c.lastVisitAt ? new Date(c.lastVisitAt).toLocaleString('en-IN') : '-'}</td>
+              <td>
+                <a href="${waLink}" target="_blank" rel="noopener" class="btn btn-accent" style="padding:5px 10px; font-size:0.74rem; display:inline-block;">WhatsApp</a>
+              </td>
+            </tr>`;
+          }).join('') || '<tr><td colspan="7" style="color:var(--muted);">No customers registered in MySQL yet.</td></tr>';
+        } catch {
+          tbody.innerHTML = '<tr><td colspan="7" style="color:var(--danger);">Backend server (port 8080) se connect nahi ho paaya.</td></tr>';
+        }
+      }
+      $('refreshCustomersBtn').onclick = () => { loadCustomers(); toast('Customers refreshed'); };
+      $('sendRemindersBtn').onclick = async () => {
+        try {
+          const res = await fetch('http://localhost:8080/api/auth/test-notifications', { method: 'POST' });
+          if (!res.ok) throw new Error('API error');
+          const data = await res.json();
+          toast(`${data.message} (${data.notificationsTriggered} sent)`);
+        } catch {
+          toast('Backend server (port 8080) se connect nahi ho paaya.');
+        }
+      };
+
+      window.toggleDish = (id) => {
+        const menu = read(KEYS.MENU, []).map((m) => m.id === id ? { ...m, available: !m.available } : m);
+        write(KEYS.MENU, menu);
+        renderAll();
+        toast('Availability updated');
+      };
+      window.deleteDish = (id) => {
+        write(KEYS.MENU, read(KEYS.MENU, []).filter((m) => m.id !== id));
+        renderAll();
+        toast('Dish deleted');
+      };
+      window.removeReview = (id) => {
+        write(KEYS.REVIEWS, read(KEYS.REVIEWS, []).filter((r) => r.id !== id));
+        renderAll();
+        toast('Review removed');
+      };
+
+      $('openAddDishBtn').onclick = () => $('addDishModal').classList.remove('hidden');
+      $('closeAddDishBtn').onclick = () => $('addDishModal').classList.add('hidden');
+      $('addDishForm').onsubmit = (e) => {
+        e.preventDefault();
+        const menu = read(KEYS.MENU, []);
+        menu.unshift({
+          id: Date.now(),
+          name: $('dName').value.trim(),
+          category: $('dCat').value,
+          diet: $('dDiet').value,
+          price: Number($('dPrice').value),
+          desc: $('dDesc').value.trim(),
+          available: true,
+          rating: 4.8,
+          image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&q=80'
+        });
+        write(KEYS.MENU, menu);
+        e.target.reset();
+        $('addDishModal').classList.add('hidden');
+        renderAll();
+        toast('Dish added');
+      };
+
+      $('addCouponBtn').onclick = () => {
+        const code = $('newCoupon').value.trim().toUpperCase();
+        if (!code) return toast('Enter coupon code');
+        const list = read(KEYS.COUPONS, []);
+        list.push({ code, value: 10 });
+        write(KEYS.COUPONS, list);
+        $('newCoupon').value = '';
+        toast(`Coupon ${code} saved`);
+      };
+
+      $('exportCsvBtn').onclick = () => {
+        const orders = read(KEYS.ORDERS, []);
+        const csv = ['OrderID,Table,Status,PaymentStatus,TotalINR']
+          .concat(orders.map((o) => `${o.id},"${o.table}",${o.status},${o.paymentStatus},${o.total}`))
+          .join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'bazaartable-sales.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+        toast('CSV exported');
+      };
+    })();
+  </script>
+</body>
+</html>

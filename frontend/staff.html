@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BazaarTable — Staff OS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0B0D10;
+      --surface: #14181E;
+      --surface-2: #1A2029;
+      --border: #252C38;
+      --accent: #C8F542;
+      --text: #F4F5F7;
+      --muted: #98A2B3;
+      --ok: #38D996;
+      --warn: #FFB020;
+      --danger: #FF5C5C;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.5; }
+    a { color: inherit; text-decoration: none; }
+    button, input, select { font-family: inherit; color: inherit; outline: none; }
+    button { cursor: pointer; }
+    .hidden { display: none !important; }
+
+    .navbar {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(20, 24, 30, 0.94); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border); padding: 12px 18px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    .brand { font-weight: 900; font-size: 1.15rem; }
+    .brand span { color: var(--accent); }
+    .nav-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .container { max-width: 1240px; margin: 0 auto; padding: 24px 16px 60px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; margin-bottom: 20px; }
+    .btn {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      padding: 8px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-accent { background: var(--accent); color: #0B0D10; border-color: var(--accent); }
+    .btn-danger { background: rgba(255, 92, 92, 0.14); color: #FF8585; border-color: rgba(255, 92, 92, 0.35); }
+    input, select { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px 11px; font-size: 0.84rem; }
+    input:focus, select:focus { border-color: var(--accent); }
+
+    .tables-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+    .table-tile { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 12px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease; }
+    .table-tile:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .table-tile.busy { border-color: rgba(200, 245, 66, 0.55); background: rgba(200, 245, 66, 0.08); }
+    .table-tile.selected { border-color: var(--accent); background: rgba(200, 245, 66, 0.18); box-shadow: 0 0 0 1px var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; min-width: 560px; }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.76rem; text-transform: uppercase; }
+    tr:last-child td { border-bottom: none; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .badge-ok { background: rgba(56, 217, 150, 0.16); color: var(--ok); }
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.82); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 24px; width: 100%; max-width: 400px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--accent); color: #0B0D10;
+      padding: 10px 18px; border-radius: 999px; font-size: 0.82rem; font-weight: 800; display: none; z-index: 200;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <!-- Staff Login Gate -->
+  <div id="staffGate" class="overlay">
+    <div class="modal">
+      <h2 style="margin-bottom:6px;">Bazaar<span style="color:var(--accent);">Staff</span> OS</h2>
+      <p style="color:var(--muted); font-size:0.84rem; margin-bottom:14px;">
+        Demo login: <strong style="color:var(--text);">staff@bazaartable.in</strong> / <strong style="color:var(--text);">staff123</strong>
+      </p>
+      <form id="staffLoginForm" style="display:flex; flex-direction:column; gap:10px;">
+        <input type="email" id="sEmail" value="staff@bazaartable.in" required />
+        <input type="password" id="sPass" value="staff123" required />
+        <button type="submit" class="btn btn-accent">Unlock Staff Console</button>
+      </form>
+    </div>
+  </div>
+
+  <header class="navbar">
+    <div class="brand">Bazaar<span>Staff</span> OS</div>
+    <div class="nav-actions">
+      <a href="index.html" class="btn">Customer Menu</a>
+      <button class="btn btn-danger" id="lockBtn">Lock</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <h3>Active Tables Floor Board</h3>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn hidden" id="clearTableFilterBtn">Show All Tables</button>
+          <span style="font-size:0.78rem; color:var(--muted);" id="tableFilterLabel">Click any table to filter</span>
+        </div>
+      </div>
+      <div class="tables-board" id="tablesBoard"></div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+      <h2>Active Orders &amp; Service</h2>
+      <select id="statusFilter">
+        <option value="ALL">All Statuses</option>
+        <option value="PLACED">PLACED</option>
+        <option value="ACCEPTED">ACCEPTED</option>
+        <option value="PREPARING">PREPARING</option>
+        <option value="READY">READY</option>
+        <option value="OUT_FOR_DELIVERY">OUT_FOR_DELIVERY</option>
+        <option value="DELIVERED">DELIVERED</option>
+        <option value="CANCELLED">CANCELLED</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Order</th><th>Table</th><th>Items &amp; Note</th><th>Payment</th><th>Amount</th><th>Status</th></tr>
+        </thead>
+        <tbody id="ordersBody"></tbody>
+      </table>
+    </div>
+
+    <h2 style="margin-bottom:12px;">Table Reservations</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Guest</th><th>Table</th><th>Date &amp; Slot</th><th>Guests</th><th>Note</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="resBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+      const KEYS = { ORDERS: 'bt_orders_v2', RESERVATIONS: 'bt_res_v2' };
+      const STATUSES = ['PLACED', 'ACCEPTED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'];
+      const TABLES = ['Table 1', 'Table 2', 'Table 3', 'Table 4', 'Table 5', 'Table 6'];
+      const $ = (id) => document.getElementById(id);
+      const read = (k, fb) => { try { return JSON.parse(localStorage.getItem(k)) || fb; } catch { return fb; } };
+      const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+      const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+      let selectedTable = 'ALL';
+
+      function toast(msg) {
+        const el = $('toast'); el.textContent = msg; el.classList.add('show');
+        clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      $('staffLoginForm').onsubmit = (e) => {
+        e.preventDefault();
+        if ($('sEmail').value.trim() && $('sPass').value.trim()) {
+          $('staffGate').classList.add('hidden');
+          render();
+          toast('Staff Console Unlocked');
+        }
+      };
+      $('lockBtn').onclick = () => $('staffGate').classList.remove('hidden');
+      $('statusFilter').onchange = render;
+      $('clearTableFilterBtn').onclick = () => {
+        selectedTable = 'ALL';
+        render();
+        toast('Showing all tables');
+      };
+
+      window.selectTable = (t) => {
+        selectedTable = selectedTable === t ? 'ALL' : t;
+        render();
+        toast(selectedTable === 'ALL' ? 'Showing all tables' : `Filtered: ${selectedTable}`);
+      };
+
+      function render() {
+        const orders = read(KEYS.ORDERS, []);
+        const res = read(KEYS.RESERVATIONS, []);
+
+        $('clearTableFilterBtn').classList.toggle('hidden', selectedTable === 'ALL');
+        $('tableFilterLabel').textContent = selectedTable === 'ALL' ? 'Click any table to filter' : `Showing: ${selectedTable}`;
+
+        $('tablesBoard').innerHTML = TABLES.map((t) => {
+          const active = orders.find((o) => o.table === t && !['DELIVERED', 'CANCELLED'].includes(o.status));
+          const isSelected = selectedTable === t;
+          return `<button type="button" class="table-tile ${active ? 'busy' : ''} ${isSelected ? 'selected' : ''}" onclick="selectTable('${t}')">
+            <strong>${t}</strong>
+            <div style="font-size:0.74rem; color:${active ? 'var(--accent)' : 'var(--muted)'}; margin-top:4px;">
+              ${active ? `${active.id} • ${active.status}` : 'Available'}
+            </div>
+          </button>`;
+        }).join('');
+
+        const filter = $('statusFilter').value;
+        const filtered = orders.filter((o) =>
+          (filter === 'ALL' || o.status === filter) &&
+          (selectedTable === 'ALL' || o.table === selectedTable)
+        );
+        $('ordersBody').innerHTML = filtered.map((o) => `
+          <tr>
+            <td><strong>${o.id}</strong><div style="font-size:0.72rem; color:var(--muted);">${o.createdAt || ''}</div></td>
+            <td>${o.table || '-'}</td>
+            <td>${(o.items || []).map((i) => `${i.qty}× ${i.name}`).join(', ')}<div style="font-size:0.74rem; color:var(--accent);">Note: ${o.demand || 'None'}</div></td>
+            <td>${o.paymentMethod || 'COD'}<div style="font-size:0.72rem; color:var(--muted);">${o.paymentStatus || 'PENDING'}</div></td>
+            <td><strong>${inr(o.total)}</strong></td>
+            <td>
+              <select onchange="updateOrderStatus('${o.id}', this.value)">
+                ${STATUSES.map((s) => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="6" style="color:var(--muted);">No orders found.</td></tr>';
+
+        const filteredRes = res.filter((r) => selectedTable === 'ALL' || r.table === selectedTable);
+        $('resBody').innerHTML = filteredRes.map((r) => `
+          <tr>
+            <td><strong>${r.name || 'Guest'}</strong></td>
+            <td>${r.table}</td>
+            <td>${r.date} • ${r.slot}</td>
+            <td>${r.guests}</td>
+            <td>${r.note || 'Standard'}</td>
+            <td><span class="badge badge-ok">${r.status}</span></td>
+            <td style="display:flex; gap:6px;">
+              <button class="btn" onclick="setResStatus('${r.id}','CONFIRMED')">Confirm</button>
+              <button class="btn btn-danger" onclick="setResStatus('${r.id}','CANCELLED')">Cancel</button>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="7" style="color:var(--muted);">No reservations yet.</td></tr>';
+      }
+
+      window.updateOrderStatus = (id, status) => {
+        write(KEYS.ORDERS, read(KEYS.ORDERS, []).map((o) => (o.id === id ? { ...o, status } : o)));
+        render(); toast(`${id} → ${status}`);
+      };
+      window.setResStatus = (id, status) => {
+        write(KEYS.RESERVATIONS, read(KEYS.RESERVATIONS, []).map((r) => (r.id === id ? { ...r, status } : r)));
+        render(); toast(`Reservation ${status}`);
+      };
+    })();
+  </script>
+</body>
+</html>
