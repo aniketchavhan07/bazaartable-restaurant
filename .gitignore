@@ -1,0 +1,12 @@
+backend/src/main/resources/application.properties
+*.env
+backend/target/
+*.class
+*.jar
+*.war
+*.log
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
